@@ -67,7 +67,7 @@ export const routes: RouteObject[] = [
     element: <ListaUgseco />,
   },
 
-  //===================================> compras MYPEru
+  //===================================> compras MYPEruuu
   {
     path: "/compras-myperu",
     element: <CapacitacionesComprasMYPEru />,
