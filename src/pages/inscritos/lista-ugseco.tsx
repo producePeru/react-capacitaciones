@@ -70,19 +70,137 @@ interface ApiResponse {
   event?: Evento;
 }
 
-function Chip({ children, variant = "neutral" }: { children: React.ReactNode; variant?: "neutral" | "ok" | "warn" | "info" }) {
+function Chip({
+  children,
+  variant = "neutral",
+}: {
+  children: React.ReactNode;
+  variant?: "neutral" | "ok" | "warn" | "info";
+}) {
   const variants: Record<string, string> = {
-    neutral: "bg-[#f1f5f9] text-[#475569] border border-[#cbd5e1]",
-    ok: "bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0]",
-    warn: "bg-[#fffbeb] text-[#92400e] border border-[#fcd34d]",
-    info: "bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]",
+    neutral: "bg-[#f1f5f9] text-[#475569]",
+    ok: "bg-[#ecfdf5] text-[#047857]",
+    warn: "bg-[#fffbeb] text-[#b45309]",
+    info: "bg-[#e6f3f7] text-[#1f7490]",
   };
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-tighter border ${variants[variant]}`}
+      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${variants[variant]}`}
     >
       {children}
     </span>
+  );
+}
+
+const formatearFecha = (fecha: string | undefined) => {
+  if (!fecha) return "-";
+  const partes = fecha.split("-");
+  if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  return fecha;
+};
+
+const chipTipoDoc = (valor: string | null | undefined) => {
+  if (!valor) return <span className="text-[#64748b] text-[11px]">-</span>;
+  return <Chip variant="info">{valor}</Chip>;
+};
+
+const ubicacion = (item: InscritoUgseco) =>
+  [item.region_nombre, item.provincia_nombre, item.distrito_nombre].filter(Boolean).join(" / ") || "-";
+
+const iniciales = (nombre?: string | null) => {
+  if (!nombre) return "?";
+  const p = nombre.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p[1]?.[0] ?? "")).toUpperCase() || "?";
+};
+
+function Avatar({ nombre, size = "md" }: { nombre?: string | null; size?: "md" | "sm" }) {
+  const dim = size === "md" ? "w-11 h-11 text-sm" : "w-9 h-9 text-xs";
+  return (
+    <div
+      className={`${dim} shrink-0 rounded-full bg-[#e6f3f7] text-[#1f7490] font-bold flex items-center justify-center`}
+      aria-hidden
+    >
+      {iniciales(nombre)}
+    </div>
+  );
+}
+
+/** Tarjeta para móviles (< md) */
+function InscritoCard({ item }: { item: InscritoUgseco }) {
+  return (
+    <article className="rounded-3xl bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.06)]">
+      {/* Participante */}
+      <div className="flex items-start gap-3">
+        <Avatar nombre={item.nombre_completo} />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[15px] font-bold text-[#1e293b] leading-snug break-words">
+            {item.nombre_completo ?? "-"}
+          </h3>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            {chipTipoDoc(item.tipo_documento_nombre)}
+            <span className="text-[13px] font-medium text-[#64748b]">
+              {item.numero_dni_empresario ?? "-"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Contacto */}
+      {(item.celular || item.correo_electronico) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {item.celular && (
+            <a
+              href={`tel:${item.celular}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f3f7] px-3.5 py-2 text-[13px] font-semibold text-[#1f7490] active:bg-[#d3eaf1]"
+            >
+              <span aria-hidden>📱</span> {item.celular}
+            </a>
+          )}
+          {item.correo_electronico && (
+            <a
+              href={`mailto:${item.correo_electronico}`}
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#f1f5f9] px-3.5 py-2 text-[13px] font-medium text-[#475569] active:bg-[#e2e8f0]"
+            >
+              <span aria-hidden>✉️</span>
+              <span className="truncate">{item.correo_electronico}</span>
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* Empresa y ubicación */}
+      <div className="mt-4 rounded-2xl bg-[#f8fafc] p-3.5 space-y-3">
+        <div>
+          <p className="text-[11px] font-semibold text-[#94a3b8]">MYPE / Empresa</p>
+          <p className="mt-0.5 text-sm font-semibold text-[#1e293b]">RUC {item.ruc ?? "-"}</p>
+          {item.razon_social && (
+            <p className="mt-0.5 text-[13px] text-[#64748b] break-words">{item.razon_social}</p>
+          )}
+          {item.nombre_comercial && (
+            <p className="mt-0.5 text-[13px] text-[#475569] italic break-words">
+              {item.nombre_comercial}
+            </p>
+          )}
+          {item.coop_nombre_institucion && (
+            <p className="mt-1.5 text-[13px] font-medium text-[#1e293b] break-words">
+              {item.coop_nombre_institucion}
+            </p>
+          )}
+          {item.coop_rol_institucion && (
+            <p className="text-[12px] text-[#64748b] break-words">{item.coop_rol_institucion}</p>
+          )}
+        </div>
+        <div>
+          <p className="text-[11px] font-semibold text-[#94a3b8]">Ubicación</p>
+          <p className="mt-0.5 text-[13px] font-medium text-[#1e293b] break-words">
+            📍 {ubicacion(item)}
+          </p>
+          {item.direccion && (
+            <p className="mt-0.5 text-[13px] text-[#64748b] break-words">{item.direccion}</p>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -91,6 +209,7 @@ export default function ListaUgseco() {
 
   const [inscritos, setInscritos] = useState<InscritoUgseco[]>([]);
   const [loading, setLoading] = useState(true);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState<{
@@ -102,21 +221,18 @@ export default function ListaUgseco() {
     to?: number;
   }>({});
   const [evento, setEvento] = useState<Evento | null>(null);
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
 
-  const formatearFecha = (fecha: string | undefined) => {
-    if (!fecha) return "-";
-    const partes = fecha.split("-");
-    if (partes.length === 3) {
-      return `${partes[2]}/${partes[1]}/${partes[0]}`;
-    }
-    return fecha;
-  };
-
-  const chipTipoDoc = (valor: string | null | undefined) => {
-    if (!valor) return <span className="text-[#64748b] text-[11px]">-</span>;
-    return <Chip variant="info">{valor}</Chip>;
-  };
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch((prev) => {
+        if (prev !== searchInput) setPage(1);
+        return searchInput;
+      });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
   useEffect(() => {
     let active = true;
@@ -129,11 +245,7 @@ export default function ListaUgseco() {
         const response = await httpRequest<ApiResponse>({
           method: "GET",
           url: "event-pnte-public/inscritos-ugseco",
-          params: {
-            page,
-            per_page: 50,
-            name: search,
-          },
+          params: { page, per_page: 50, name: search },
         });
 
         if (!active) return;
@@ -154,7 +266,10 @@ export default function ListaUgseco() {
         if (!active) return;
         setError(err instanceof Error ? err.message : "Error al cargar inscritos");
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setInitialLoad(false);
+        }
       }
     };
 
@@ -165,11 +280,16 @@ export default function ListaUgseco() {
     };
   }, [page, search]);
 
-  if (loading) {
+  const goToPage = (p: number) => {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  if (initialLoad && loading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-6 w-6 border-2 border-[#2b8aa8] border-t-transparent mb-2"></div>
+          <div className="animate-spin rounded-full h-7 w-7 border-[3px] border-[#2b8aa8] border-t-transparent mb-3 mx-auto"></div>
           <p className="text-sm text-[#64748b] font-medium">Cargando inscritos…</p>
         </div>
       </div>
@@ -178,17 +298,17 @@ export default function ListaUgseco() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center py-20">
-        <p className="text-[#dc2626] text-sm font-medium mb-3">⚠</p>
-        <h2 className="text-base font-bold text-[#1e293b] mb-2">Error al cargar inscritos</h2>
-        <p className="text-xs text-[#64748b] mb-6 max-w-xs text-center">{error}</p>
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center px-4 py-20">
+        <div className="w-14 h-14 rounded-full bg-[#fef2f2] text-[#dc2626] flex items-center justify-center text-xl mb-4">
+          ⚠
+        </div>
+        <h2 className="text-base font-bold text-[#1e293b] mb-2 text-center">
+          Error al cargar inscritos
+        </h2>
+        <p className="text-xs text-[#64748b] mb-6 max-w-xs text-center break-words">{error}</p>
         <button
-          onClick={() => {
-            setLoading(true);
-            setError(null);
-            window.location.reload();
-          }}
-          className="px-4 py-2 bg-[#2b8aa8] text-white rounded text-[12px] font-bold hover:bg-[#20708a] transition-colors"
+          onClick={() => window.location.reload()}
+          className="px-6 py-2.5 bg-[#2b8aa8] text-white rounded-full text-[13px] font-semibold hover:bg-[#20708a] transition-colors"
         >
           Reintentar
         </button>
@@ -196,193 +316,246 @@ export default function ListaUgseco() {
     );
   }
 
+  const hasPagination = !!meta.last_page && meta.last_page > 1;
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] pt-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
-        <header className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-xl font-bold text-[#1e293b] leading-tight">Lista UGSECO</h1>
-            <p className="text-xs text-[#64748b] mt-1 uppercase tracking-wide">Inscritos por actividad</p>
+    <div className="min-h-screen bg-[#f4f7fa] pt-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+        {/* Encabezado */}
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mt-5 mb-5 sm:mb-8">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1e293b] leading-tight">
+              Lista UGSECO
+            </h1>
+            <p className="text-[13px] text-[#64748b] mt-0.5">Inscritos por actividad</p>
           </div>
-          {evento && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded border border-[#2b8aa8]/40 bg-[#eff6ff] text-[#1d4ed8] text-[11px] font-bold uppercase tracking-tighter">
+          {evento?.tema && (
+            <div className="self-start sm:self-auto max-w-full px-4 py-2 rounded-full bg-[#e6f3f7] text-[#1f7490] text-[12px] font-semibold break-words">
               {evento.tema}
             </div>
           )}
         </header>
 
+        {/* Datos del evento */}
         {evento && (
-          <div className="mb-6 rounded border border-[#e2e8f0] bg-[#f8fafc] p-4">
-            <dl className="grid grid-cols-2 gap-4 text-sm">
-              <dt className="text-xs font-bold text-[#64748b] uppercase tracking-wide">Evento</dt>
-              <dd className="text-[#1e293b] font-medium">{evento.tema || "Evento UGSECO"}</dd>
-              <dt className="text-xs font-bold text-[#64748b] uppercase tracking-wide">Fecha</dt>
-              <dd className="text-[#1e293b] font-medium">
-                {evento.fechas?.length ? evento.fechas.map((f) => formatearFecha(f)).join(", ") : "-"}
-              </dd>
-              <dt className="text-xs font-bold text-[#64748b] uppercase tracking-wide">Horario</dt>
-              <dd className="text-[#1e293b] font-medium">{evento.horario ?? "-"}</dd>
+          <div className="mb-5 sm:mb-6 rounded-3xl bg-white p-5 shadow-[0_2px_12px_rgba(15,23,42,0.05)]">
+            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 shrink-0 rounded-full bg-[#e6f3f7] flex items-center justify-center" aria-hidden>🎯</span>
+                <div className="min-w-0">
+                  <dt className="text-[12px] font-semibold text-[#94a3b8]">Evento</dt>
+                  <dd className="text-[#1e293b] font-medium break-words">
+                    {evento.tema || "Evento UGSECO"}
+                  </dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 shrink-0 rounded-full bg-[#e6f3f7] flex items-center justify-center" aria-hidden>📅</span>
+                <div className="min-w-0">
+                  <dt className="text-[12px] font-semibold text-[#94a3b8]">Fecha</dt>
+                  <dd className="text-[#1e293b] font-medium">
+                    {evento.fechas?.length ? evento.fechas.map((f) => formatearFecha(f)).join(", ") : "-"}
+                  </dd>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 shrink-0 rounded-full bg-[#e6f3f7] flex items-center justify-center" aria-hidden>🕒</span>
+                <div className="min-w-0">
+                  <dt className="text-[12px] font-semibold text-[#94a3b8]">Horario</dt>
+                  <dd className="text-[#1e293b] font-medium">{evento.horario ?? "-"}</dd>
+                </div>
+              </div>
             </dl>
           </div>
         )}
 
-        <div className="mb-6 flex items-center gap-3">
-          <div className="relative w-full sm:w-80">
+        {/* Buscador + contador */}
+        <div className="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-96">
+            <span
+              aria-hidden
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#94a3b8] text-sm pointer-events-none"
+            >
+              🔍
+            </span>
             <input
-              type="text"
-              placeholder="Buscar por RUC, DNI, nombre o apellido…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && setPage(1)}
-              className="w-full pl-8 pr-3 py-1.5 text-[12px] placeholder:text-[#94a3b8] bg-white border border-[#cbd5e1] rounded focus:ring-1 focus:ring-[#2b8aa8] focus:border-[#2b8aa8] outline-none transition-colors"
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              placeholder="Buscar por RUC, DNI o nombre…"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  setSearch(searchInput);
+                  setPage(1);
+                }
+              }}
+              className="w-full pl-11 pr-11 py-3 text-base sm:text-[13px] placeholder:text-[#94a3b8] bg-white rounded-full shadow-[0_2px_10px_rgba(15,23,42,0.06)] border border-transparent focus:border-[#2b8aa8] focus:ring-4 focus:ring-[#2b8aa8]/15 outline-none transition [&::-webkit-search-cancel-button]:appearance-none"
             />
-            {search && (
+            {searchInput && (
               <button
+                type="button"
+                aria-label="Limpiar búsqueda"
                 onClick={() => {
+                  setSearchInput("");
                   setSearch("");
                   setPage(1);
                 }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#64748b] hover:text-[#1e293b] transition-colors"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-[#64748b] hover:bg-[#f1f5f9] transition-colors"
               >
                 ✕
               </button>
             )}
           </div>
-          <div className="ml-auto flex items-center gap-2 text-xs text-[#64748b]">
+
+          <div className="sm:ml-auto flex items-center gap-2 text-[13px] text-[#64748b] px-1">
             <span className="font-bold text-[#1e293b]">{meta.total ?? 0}</span>
-            inscritos{" "}
-            {search ? (
-              <span className="px-2 py-0.5 rounded border border-[#2b8aa8]/40 bg-[#eff6ff] text-[#1d4ed8] text-[10px] font-bold uppercase tracking-tighter">
-                filtrado
-              </span>
-            ) : null}
+            <span>inscritos</span>
+            {search && <Chip variant="info">filtrado</Chip>}
+            {loading && (
+              <span className="inline-block animate-spin rounded-full h-3.5 w-3.5 border-2 border-[#2b8aa8] border-t-transparent" />
+            )}
           </div>
         </div>
 
-        <div className="rounded border border-[#e2e8f0] bg-white shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#e2e8f0] text-left text-[12px]">
-              <thead className="bg-[#f1f5f9] sticky top-0 z-10 border-b border-[#e2e8f0]">
-                <tr>
-                  <th scope="col" className="px-6 py-3 text-[10px] font-bold text-[#64748b] uppercase tracking-wider border-r border-[#e2e8f0]">
-                    MYPE / Empresa
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-[10px] font-bold text-[#64748b] uppercase tracking-wider border-r border-[#e2e8f0]">
-                    Ubicación
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-[10px] font-bold text-[#64748b] uppercase tracking-wider">
-                    Empresario / Participante
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f1f5f9]">
-                {inscritos.length === 0 ? (
-                  <tr>
-                    <td colSpan={3} className="px-6 py-12 text-center">
-                      <p className="text-sm text-[#64748b] font-medium">No se encontraron inscritos</p>
-                      {search && (
-                        <p className="text-[10px] text-[#94a3b8] mt-1 uppercase tracking-wide">
-                          Intenta con otro RUC, DNI o nombre.
-                        </p>
-                      )}
-                    </td>
+        {/* Lista */}
+        <div className={`transition-opacity ${loading ? "opacity-60" : "opacity-100"}`}>
+          {/* Móvil: tarjetas */}
+          <div className="md:hidden space-y-4">
+            {inscritos.length === 0 ? (
+              <div className="rounded-3xl bg-white px-4 py-12 text-center shadow-[0_2px_12px_rgba(15,23,42,0.05)]">
+                <div className="mx-auto mb-3 w-12 h-12 rounded-full bg-[#f1f5f9] flex items-center justify-center text-xl" aria-hidden>🔎</div>
+                <p className="text-sm text-[#475569] font-semibold">No se encontraron inscritos</p>
+                {search && (
+                  <p className="text-[12px] text-[#94a3b8] mt-1">Intenta con otro RUC, DNI o nombre.</p>
+                )}
+              </div>
+            ) : (
+              inscritos.map((item, i) => <InscritoCard key={item.id ?? i} item={item} />)
+            )}
+          </div>
+
+          {/* Escritorio / tablet: tabla */}
+          <div className="hidden md:block rounded-3xl bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-[13px]">
+                <thead>
+                  <tr className="bg-[#f8fafc]">
+                    <th scope="col" className="px-5 lg:px-7 py-4 text-[12px] font-semibold text-[#64748b]">
+                      MYPE / Empresa
+                    </th>
+                    <th scope="col" className="px-5 lg:px-7 py-4 text-[12px] font-semibold text-[#64748b]">
+                      Ubicación
+                    </th>
+                    <th scope="col" className="px-5 lg:px-7 py-4 text-[12px] font-semibold text-[#64748b]">
+                      Empresario / Participante
+                    </th>
                   </tr>
-                ) : (
-                  inscritos.map((item) => (
-                    <tr key={item.id} className="hover:bg-[#f8fafc] transition-colors duration-100">
-                      <td className="px-6 py-3.5 border-r border-[#f1f5f9]">
-                        <div className="text-sm font-semibold text-[#1e293b]">
-                          {item.ruc ?? "-"}
-                        </div>
-                        {item.razon_social && (
-                          <div className="mt-0.5 text-sm text-[#64748b] truncate max-w-[220px]">
-                            {item.razon_social}
-                          </div>
+                </thead>
+                <tbody className="divide-y divide-[#f1f5f9]">
+                  {inscritos.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-6 py-14 text-center">
+                        <p className="text-sm text-[#475569] font-semibold">No se encontraron inscritos</p>
+                        {search && (
+                          <p className="text-[12px] text-[#94a3b8] mt-1">
+                            Intenta con otro RUC, DNI o nombre.
+                          </p>
                         )}
-                        {item.nombre_comercial && (
-                          <div className="mt-0.5 text-sm text-[#475569] truncate max-w-[220px] italic">
-                            {item.nombre_comercial}
-                          </div>
-                        )}
-                        {item.coop_nombre_institucion && (
-                          <div className="mt-1 text-sm text-[#1e293b] font-medium truncate max-w-[220px]">
-                            {item.coop_nombre_institucion}
-                          </div>
-                        )}
-                        {item.coop_rol_institucion && (
-                          <div className="mt-0.5 text-[10px] text-[#64748b] truncate max-w-[220px]">
-                            {item.coop_rol_institucion}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-6 py-3.5 border-r border-[#f1f5f9]">
-                        <div className="text-sm font-semibold text-[#1e293b]">
-                          {[item.region_nombre, item.provincia_nombre, item.distrito_nombre]
-                            .filter(Boolean)
-                            .join(" / ") || "-"}
-                        </div>
-                        {item.direccion && (
-                          <div className="mt-1 text-sm text-[#64748b] truncate max-w-[200px]">
-                            {item.direccion}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-6 py-3.5">
-                        <div className="text-sm font-semibold text-[#1e293b]">
-                          {item.numero_dni_empresario ?? "-"}
-                        </div>
-                        <div className="mt-0.5 text-base font-bold text-[#1e293b]">
-                          {item.nombre_completo ?? "-"}
-                        </div>
-                        <div className="mt-1 flex flex-wrap gap-2">
-                          <span className="text-[9px] font-bold text-[#94a3b8] uppercase tracking-tighter">
-                            Documento
-                          </span>
-                          {chipTipoDoc(item.tipo_documento_nombre)}
-                        </div>
-                        <div className="mt-1 text-sm text-[#64748b] flex items-center gap-1">
-                          <span className="text-[#94a3b8]">📱</span> {item.celular ?? "-"}
-                        </div>
-                        <div className="mt-0.5 text-sm text-[#64748b] flex items-center gap-1">
-                          <span className="text-[#94a3b8]">✉️</span>
-                          <span className="break-words">{item.correo_electronico ?? "-"}</span>
-                        </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    inscritos.map((item, i) => (
+                      <tr key={item.id ?? i} className="hover:bg-[#f8fafc] transition-colors align-top">
+                        <td className="px-5 lg:px-7 py-4">
+                          <div className="text-sm font-semibold text-[#1e293b]">{item.ruc ?? "-"}</div>
+                          {item.razon_social && (
+                            <div className="mt-0.5 text-sm text-[#64748b] break-words max-w-[240px]">
+                              {item.razon_social}
+                            </div>
+                          )}
+                          {item.nombre_comercial && (
+                            <div className="mt-0.5 text-sm text-[#475569] break-words max-w-[240px] italic">
+                              {item.nombre_comercial}
+                            </div>
+                          )}
+                          {item.coop_nombre_institucion && (
+                            <div className="mt-1.5 text-sm text-[#1e293b] font-medium break-words max-w-[240px]">
+                              {item.coop_nombre_institucion}
+                            </div>
+                          )}
+                          {item.coop_rol_institucion && (
+                            <div className="mt-0.5 text-[12px] text-[#64748b] break-words max-w-[240px]">
+                              {item.coop_rol_institucion}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-5 lg:px-7 py-4">
+                          <div className="text-sm font-medium text-[#1e293b]">{ubicacion(item)}</div>
+                          {item.direccion && (
+                            <div className="mt-1 text-sm text-[#64748b] break-words max-w-[220px]">
+                              {item.direccion}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-5 lg:px-7 py-4">
+                          <div className="flex items-start gap-3">
+                            <Avatar nombre={item.nombre_completo} size="sm" />
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold text-[#1e293b]">
+                                {item.nombre_completo ?? "-"}
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                                {chipTipoDoc(item.tipo_documento_nombre)}
+                                <span className="text-[13px] text-[#64748b]">
+                                  {item.numero_dni_empresario ?? "-"}
+                                </span>
+                              </div>
+                              <div className="mt-2 text-[13px] text-[#64748b]">
+                                📱 {item.celular ?? "-"}
+                              </div>
+                              <div className="mt-0.5 text-[13px] text-[#64748b] break-all">
+                                ✉️ {item.correo_electronico ?? "-"}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        {meta.last_page && meta.last_page > 1 && (
-          <div className="mt-6 flex items-center justify-between">
-            <div className="text-xs text-[#64748b]">
-              Mostrando{" "}
-              <span className="font-bold text-[#1e293b]">{meta.from}</span>{" "}
-              a{" "}
+        {/* Paginación */}
+        {hasPagination && (
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-[13px] text-[#64748b] text-center sm:text-left">
+              Mostrando <span className="font-bold text-[#1e293b]">{meta.from}</span> a{" "}
               <span className="font-bold text-[#1e293b]">{meta.to}</span> de{" "}
-              <span className="font-bold text-[#1e293b]">{meta.total}</span>
-              inscritos
+              <span className="font-bold text-[#1e293b]">{meta.total}</span> inscritos
             </div>
-            <div className="flex items-center gap-1">
+
+            <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-2">
               <button
-                onClick={() => setPage((p) => (p > 1 ? p - 1 : 1))}
-                disabled={page === 1}
-                className="px-3 py-1.5 text-[12px] rounded border border-[#cbd5e1] text-[#64748b] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f8fafc] font-medium"
+                onClick={() => goToPage(page > 1 ? page - 1 : 1)}
+                disabled={page === 1 || loading}
+                className="px-4 py-2.5 text-[13px] rounded-full bg-white text-[#475569] shadow-[0_2px_8px_rgba(15,23,42,0.06)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f8fafc] font-semibold"
               >
-                Anterior
+                ← Anterior
               </button>
-              <span className="px-2.5 py-1.5 text-[12px] text-[#64748b] font-medium border-x border-[#e2e8f0]">
-                Página {page} de {meta.last_page}
+              <span className="px-3 text-[13px] text-[#64748b] font-medium text-center whitespace-nowrap">
+                {page} / {meta.last_page}
               </span>
               <button
-                onClick={() => setPage((p) => (p < meta.last_page! ? p + 1 : p))}
-                disabled={page >= meta.last_page}
-                className="px-3 py-1.5 text-[12px] rounded border border-[#cbd5e1] text-[#64748b] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f8fafc] font-medium"
+                onClick={() => goToPage(page < meta.last_page! ? page + 1 : page)}
+                disabled={page >= meta.last_page! || loading}
+                className="px-4 py-2.5 text-[13px] rounded-full bg-[#2b8aa8] text-white shadow-[0_2px_8px_rgba(43,138,168,0.3)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#20708a] font-semibold"
               >
-                Siguiente
+                Siguiente →
               </button>
             </div>
           </div>
