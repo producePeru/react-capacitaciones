@@ -28,6 +28,8 @@ import {
 
 const steps = ["Datos de la Empresa", "Datos del Participante"];
 
+const slug_none_ruc = "act-5-2026-12-12-bb2dz0";
+
 const brandFieldCls = "h-[45px] border-[#a7a7a7] focus:border-[#2b8aa8] focus:ring-[#2b8aa8]/25";
 
 function BrandInput(props: InputProps) {
@@ -115,9 +117,13 @@ function RucField({
   const complete = value.length === 11;
   const error = !prefixValid
     ? "El RUC debe iniciar con 10, 15, 17 o 20."
-    : (touched || (required && showErrors)) && !complete
-      ? "El RUC debe tener exactamente 11 dígitos numéricos."
-      : null;
+    : value.length === 0
+      ? required && showErrors
+        ? "El RUC es obligatorio."
+        : null
+      : (touched || (required && showErrors)) && !complete
+        ? "El RUC debe tener exactamente 11 dígitos numéricos."
+        : null;
   const errorId = `${id}-error`;
 
   return (
@@ -394,8 +400,13 @@ function isInstitucionHabilitada(course: CourseDetail | null | undefined) {
   return Number(course?.switch_institucion ?? 0) === 1;
 }
 
-function isEmpresaFormValid(values: EmpresaForm, institucionHabilitada = false) {
+function isEmpresaFormValid(
+  values: EmpresaForm,
+  institucionHabilitada = false,
+  rucRequired = false
+) {
   return (
+    (!rucRequired || values.ruc.length === 11) &&
     values.nombreComercial.trim().length > 0 &&
     values.sector !== "" &&
     values.rubro !== "" &&
@@ -453,12 +464,14 @@ function StepEmpresa({
   showErrors,
   onComplete,
   course,
+  rucRequired = false,
 }: {
   values: EmpresaForm;
   onChange: (values: EmpresaForm) => void;
   showErrors: boolean;
   onComplete?: () => void;
   course?: CourseDetail | null;
+  rucRequired?: boolean;
 }) {
   const {
     ruc,
@@ -522,7 +535,10 @@ function StepEmpresa({
 
       onChange(nextValues);
 
-      if (onComplete && isEmpresaFormValid(nextValues, institucionHabilitada)) {
+      if (
+        onComplete &&
+        isEmpresaFormValid(nextValues, institucionHabilitada, rucRequired)
+      ) {
         onComplete();
       }
     } catch {
@@ -594,6 +610,8 @@ function StepEmpresa({
           placeholder="Ingrese el número de RUC"
           value={ruc}
           onChange={handleRucChange}
+          required={rucRequired}
+          showErrors={showErrors}
           loading={loadingRuc}
         />
         <div className="grid gap-2">
@@ -1266,9 +1284,13 @@ function RegistrationStepper({
   const calendarUrl = buildGoogleCalendarUrl(course, selectedDate);
   const whatsappUrl = course?.url?.trim();
   const institucionHabilitada = isInstitucionHabilitada(course);
+  const rucRequired = slug !== slug_none_ruc;
 
   const handleNext = () => {
-    if (current === 0 && !isEmpresaFormValid(empresa, institucionHabilitada)) {
+    if (
+      current === 0 &&
+      !isEmpresaFormValid(empresa, institucionHabilitada, rucRequired)
+    ) {
       setShowEmpresaErrors(true);
       return;
     }
@@ -1303,7 +1325,7 @@ function RegistrationStepper({
     const participanteValues = participante.getValues();
     const payload = {
       slug,
-      ruc: empresa.ruc,
+      ruc: empresa.ruc || null,
       razon_social: empresa.razonSocial,
       nombre_comercial: empresa.nombreComercial,
       sector_economico_id: toId(empresa.sector),
@@ -1388,6 +1410,7 @@ function RegistrationStepper({
           showErrors={showEmpresaErrors}
           onComplete={() => setCurrent(1)}
           course={course}
+          rucRequired={rucRequired}
         />
       )}
       {current === 1 && (
