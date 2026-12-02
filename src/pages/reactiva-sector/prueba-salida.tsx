@@ -17,7 +17,7 @@ import { httpRequest } from "@/services/api";
 import { getDocumentTypes, type SelectOption } from "@/services/selects";
 
 const brandFieldCls =
-  "h-[45px] border-[#a7a7a7] focus:border-[#2b8aa8] focus:ring-[#2b8aa8]/25";
+  "h-[45px] border-[#a7a7a7] focus:border-[#e93224] focus:ring-[#e93224]/25";
 
 function BrandInput(props: InputProps) {
   const { className, ...rest } = props;
@@ -86,13 +86,11 @@ type EnrollmentResponse = {
 type AsistenciaForm = {
   documentType: string;
   documentNumber: string;
-  ruc: string;
 };
 
 const emptyAsistenciaForm: AsistenciaForm = {
   documentType: "",
   documentNumber: "",
-  ruc: "",
 };
 
 const DOCUMENT_RULES = [
@@ -118,14 +116,6 @@ function getDocumentRule(documentTypes: SelectOption[], value: string) {
         normalizeOptionLabel(option.label).startsWith(rule.match)
     )
   );
-}
-
-const RUC_PREFIXES = ["10", "15", "17", "20"];
-
-function isValidRucPrefix(value: string) {
-  if (value.length === 0) return true;
-  const prefix = value.slice(0, 2);
-  return RUC_PREFIXES.some((prefixValue) => prefixValue.startsWith(prefix));
 }
 
 function getApiError(error: unknown, fallback: string) {
@@ -228,7 +218,7 @@ function ScheduleList({
               height="15"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#2b8aa8"
+              stroke="#e93224"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -248,81 +238,28 @@ function ScheduleList({
   );
 }
 
-function RucField({
-  id,
-  label,
-  placeholder,
-  value,
-  onChange,
-  showErrors,
-}: {
-  id: string;
-  label: string;
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  showErrors: boolean;
-}) {
-  const [touched, setTouched] = useState(false);
-
-  const prefixValid = isValidRucPrefix(value);
-  const complete = value.length === 11;
-  const error = !prefixValid
-    ? "El RUC debe iniciar con 10, 15, 17 o 20."
-    : (touched || showErrors) && !complete
-      ? "El RUC debe tener exactamente 11 dígitos numéricos."
-      : null;
-  const errorId = `${id}-error`;
-
-  return (
-    <div className="grid gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <BrandInput
-        id={id}
-        placeholder={placeholder}
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={11}
-        value={value}
-        onChange={(event: ChangeEvent<HTMLInputElement>) =>
-          onChange(event.target.value.replace(/\D/g, "").slice(0, 11))
-        }
-        onBlur={() => setTouched(true)}
-        state={error ? "error" : "default"}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-      />
-      {error && (
-        <p id={errorId} className="text-xs text-input-error">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function HeroBanner({ course }: { course: CourseDetail | null }) {
-  const fecha = course?.proxima_fecha ?? course?.fechas?.[0] ?? null;
+function HeroBanner({ course, selectedDate }: { course: CourseDetail | null; selectedDate: string }) {
+  const fecha = selectedDate || course?.proxima_fecha || course?.fechas?.[0] || null;
   const esVirtual =
     (course?.modalidad ?? "").trim().toUpperCase() === "VIRTUAL";
 
   return (
-    <div className="grid bg-[#f7fdff] md:grid-cols-[1fr_380px]">
+    <div className="grid bg-[#fffcfb] md:grid-cols-[1fr_380px]">
       <div className="relative px-8 py-8 md:px-14 md:py-12">
 
-        <span className="inline-flex rounded-full bg-[#e0f3f8] px-3 py-1 text-[12px] font-semibold uppercase tracking-wide text-[#2b8aa8] mb-3">
-          Prueba de salida
+        <span className="inline-flex rounded-full bg-[#fff5f5] px-3 py-1 text-[12px] font-semibold uppercase tracking-wide text-[#e93224] mb-3">
+          Prueba de salida - Reactiva
         </span>
 
         <h2 className="max-w-3xl text-[24px] font-extrabold leading-[1.15] md:text-[30px]">
-          <span className="text-[#2b8aa8]">
+          <span className="text-[#e93224]">
             {course?.tema ?? "En el crecimiento de tu empresa"}
           </span>
         </h2>
 
         <div className="mt-4 space-y-1.5 text-[14.5px] leading-relaxed">
           <p className="flex items-center gap-2">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2b8aa8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e93224" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="4" width="18" height="18" rx="2" />
               <path d="M16 2v4M8 2v4M3 10h18" />
             </svg>
@@ -330,7 +267,7 @@ function HeroBanner({ course }: { course: CourseDetail | null }) {
             <span className="text-[#3e647d]">{formatFechaLarga(fecha)}</span>
           </p>
           {/* <p className="flex items-center gap-2">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2b8aa8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e93224" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10" />
               <path d="M12 6v6l4 2" />
             </svg>
@@ -340,7 +277,7 @@ function HeroBanner({ course }: { course: CourseDetail | null }) {
 
           {!esVirtual && course?.direccion && (
             <p className="flex items-start gap-2">
-              <svg className="mt-0.5 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2b8aa8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="mt-0.5 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e93224" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1118 0z" />
                 <circle cx="12" cy="10" r="3" />
               </svg>
@@ -353,7 +290,7 @@ function HeroBanner({ course }: { course: CourseDetail | null }) {
             </p>
           )}
           <p className="flex items-center gap-2">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2b8aa8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e93224" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
               <circle cx="12" cy="7" r="4" />
             </svg>
@@ -365,7 +302,7 @@ function HeroBanner({ course }: { course: CourseDetail | null }) {
         </div>
       </div>
 
-      <div className="relative m-0 hidden h-auto items-center justify-center overflow-hidden bg-[#f7fdff] p-0 md:flex">
+      <div className="relative m-0 hidden h-auto items-center justify-center overflow-hidden bg-[#fffcfb] p-0 md:flex">
         <img
           src={cooperativaMype}
           alt="Cooperativa MYPE"
@@ -378,9 +315,9 @@ function HeroBanner({ course }: { course: CourseDetail | null }) {
 
 function PageLoading() {
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#f7fdff] px-6">
+    <div className="flex min-h-screen w-full items-center justify-center bg-[#fffcfb] px-6">
       <div className="flex flex-col items-center gap-4 text-center">
-        <span className="h-12 w-12 animate-spin rounded-full border-4 border-[#2b8aa8]/25 border-t-[#2b8aa8]" />
+        <span className="h-12 w-12 animate-spin rounded-full border-4 border-[#e93224]/25 border-t-[#e93224]" />
         <p className="text-[15px] font-semibold text-[#124e78]">
           Cargando capacitación...
         </p>
@@ -460,7 +397,7 @@ function UnavailablePanel({
 
       <Link
         to={actionUrl}
-        className="mt-3 inline-flex items-center justify-center rounded-md bg-[#2b8aa8] px-8 py-3 text-[14px] font-bold tracking-[0.12em] text-white transition-colors hover:bg-[#20708a]"
+        className="mt-3 inline-flex items-center justify-center rounded-md bg-[#e93224] px-8 py-3 text-[14px] font-bold tracking-[0.12em] text-white transition-colors hover:bg-[#b71c1c]"
       >
         {actionLabel}
       </Link>
@@ -477,7 +414,7 @@ function LoadErrorPanel({ hasSlug }: { hasSlug: boolean }) {
       <div className="mt-4">
         <Link
           to="/reactiva-sector/capacitaciones"
-          className="inline-flex items-center justify-center rounded-md bg-[#2b8aa8] px-6 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#20708a]"
+          className="inline-flex items-center justify-center rounded-md bg-[#e93224] px-6 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#b71c1c]"
         >
           Ver capacitaciones
         </Link>
@@ -561,13 +498,22 @@ export default function ComprasMyperuPruebaSalida() {
   const [form, setForm] = useState<AsistenciaForm>(emptyAsistenciaForm);
   const [showErrors, setShowErrors] = useState(false);
   const [accessError, setAccessError] = useState<string | null>(null);
+  const [alreadyCompletedMessage, setAlreadyCompletedMessage] = useState<string | null>(null);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [dateChoice, setDateChoice] = useState<{ slug: string | null; date: string } | null>(null);
+  const [dismissedDateKey, setDismissedDateKey] = useState<string | null>(null);
 
   const isLoadingCourse = Boolean(slug) && loadedCourse?.slug !== slug;
   const course = loadedCourse?.slug === slug ? loadedCourse.course : null;
   const testEnabled = Number(course?.switch_test) === 1;
   const testDateBlocked = course?.estado === "finalizado" || course?.estado === "sin_fechas";
+  const availableDates = course?.fechas ?? [];
+  const dateKey = JSON.stringify([slug, availableDates]);
+  const selectedDate = dateChoice?.slug === slug && availableDates.includes(dateChoice.date)
+    ? dateChoice.date
+    : availableDates[0] ?? "";
+  const showDateModal = testEnabled && !enrollment && availableDates.length > 1 && dismissedDateKey !== dateKey;
 
   const documentRule = getDocumentRule(documentTypes, form.documentType);
 
@@ -609,8 +555,6 @@ export default function ComprasMyperuPruebaSalida() {
     form.documentNumber.trim() !== "" &&
     (!documentRule || form.documentNumber.length === documentRule.length);
 
-  const rucValid = isValidRucPrefix(form.ruc) && form.ruc.length === 11;
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!testEnabled || submitting) return;
@@ -619,7 +563,12 @@ export default function ComprasMyperuPruebaSalida() {
     setAccessError(null);
     setRedirecting(false);
 
-    if (!form.documentType || !documentNumberValid || !rucValid) return;
+    if (!form.documentType || !documentNumberValid) return;
+
+    if (!selectedDate || showDateModal) {
+      setAccessError("Selecciona la fecha de asistencia para empezar.");
+      return;
+    }
 
     if (!slug) {
       setAccessError(
@@ -632,13 +581,12 @@ export default function ComprasMyperuPruebaSalida() {
 
     httpRequest<EnrollmentResponse>({
       method: "POST",
-      url: "event-pnte-public/validar-inscripcion-cooperativa",
+      url: "event-pnte-public/reactiva-esta-inscrito-en-este-evento",
       data: {
         slug,
         tipo_documento_id: Number(form.documentType),
         numero_dni: form.documentNumber.trim(),
-        ruc: form.ruc,
-        finalidad: "test_salida",
+        fecha_seleccionada: selectedDate,
       },
     })
       .then((response) => {
@@ -657,6 +605,11 @@ export default function ComprasMyperuPruebaSalida() {
           axios.isAxiosError<{ message?: string; reason?: string }>(error)
         ) {
           const data = error.response?.data;
+
+          if (data?.reason === "test_ya_realizado") {
+            setAlreadyCompletedMessage(data.message ?? "Ya has realizado tu prueba de salida.");
+            return;
+          }
 
           if (
             error.response?.status === 404 &&
@@ -697,12 +650,53 @@ export default function ComprasMyperuPruebaSalida() {
   }
 
   return (
+    <>
+      {alreadyCompletedMessage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6" role="dialog" aria-modal="true" aria-labelledby="prueba-realizada-title" aria-describedby="prueba-realizada-message">
+          <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-2xl">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#fff5f5] text-2xl" aria-hidden="true">✅</div>
+            <h3 id="prueba-realizada-title" className="text-xl font-bold text-[#124e78]">Ya has realizado tu prueba</h3>
+            <p id="prueba-realizada-message" className="mt-3 text-sm leading-relaxed text-[#3e647d]">{alreadyCompletedMessage}</p>
+            <button type="button" onClick={() => setAlreadyCompletedMessage(null)} className="mt-6 rounded-md bg-[#e93224] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#b71c1c]">Cerrar</button>
+          </div>
+        </div>
+      )}
+      {showDateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6" role="dialog" aria-modal="true" aria-labelledby="prueba-fecha-title">
+          <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 id="prueba-fecha-title" className="text-lg font-bold text-[#124e78]">Selecciona la fecha de asistencia</h3>
+            <p className="mt-1 text-sm text-[#3e647d]">Elige la fecha en la que te inscribiste para iniciar la prueba de salida.</p>
+            <div className="mt-4 grid gap-3">
+              {availableDates.map((date) => (
+                <button
+                  key={date}
+                  type="button"
+                  onClick={() => {
+                    setDateChoice({ slug, date });
+                    setAccessError(null);
+                  }}
+                  aria-pressed={selectedDate === date}
+                  className={`w-full rounded-lg border px-4 py-3 text-left text-sm transition ${selectedDate === date ? "border-[#e93224] bg-[#fff8f7]" : "border-[#e0e0e0] hover:border-[#e93224]/50"}`}
+                >
+                  <span className="font-semibold">
+                    {new Date(date + "T00:00:00").toLocaleDateString("es-PE", { day: "2-digit", month: "long", year: "numeric" })}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" onClick={() => setDismissedDateKey(dateKey)} className="rounded-md px-4 py-2 text-sm font-semibold text-[#124e78] hover:bg-gray-100">Cancelar</button>
+              <button type="button" onClick={() => setDismissedDateKey(dateKey)} className="rounded-md bg-[#e93224] px-4 py-2 text-sm font-bold text-white hover:bg-[#b71c1c]">Continuar</button>
+            </div>
+          </div>
+        </div>
+      )}
     <div className="min-h-screen w-full bg-[#fff] py-6">
       <div className="mx-auto w-full max-w-[1000px] px-4 md:px-8">
         <section className="relative min-h-[94vh] overflow-hidden rounded-md border border-[#e0e0e0] bg-white shadow-[0_12px_24px_rgba(0,0,0,0.08)]">
-          <HeroBanner course={course} />
+          <HeroBanner course={course} selectedDate={selectedDate} />
 
-          <div className="h-[8px] w-full bg-[#2b8aa8]" />
+          <div className="h-[8px] w-full bg-[#e93224]" />
 
           <div className="px-8 py-6 md:px-14 md:py-10">
             {!course ? (
@@ -715,23 +709,25 @@ export default function ComprasMyperuPruebaSalida() {
                   Prueba de salida desactivada
                 </h3>
                 <p className="mt-3 text-[14px] text-[#3e647d]">
-                  El registro de la prueba de salida está desactivado. Espera a que el asesor lo habilite para continuar.
+                  Espera a que el asesor lo habilite para continuar.
                 </p>
-                <Button
+                {/* <Button
                   type="button"
                   onClick={() => setInfoRefreshKey((key) => key + 1)}
-                  className="mt-6 bg-[#2b8aa8] px-6 hover:bg-[#20708a]"
+                  className="mt-6 bg-[#e93224] px-6 hover:bg-[#b71c1c]"
                 >
                   Actualizar estado
-                </Button>
+                </Button> */}
               </div>
             ) : enrollment ? (
               <PruebaSalidaComprasMyPeru
                 key={slug}
+                theme="reactiva"
+                responsesUrl="event-pnte-public/reactiva-respuestas-prueba-salida"
                 redirectPath="/reactiva-sector"
                 slug={slug}
                 numeroDni={form.documentNumber}
-                date={enrollment.fechas?.[0] ?? ""}
+                date={selectedDate}
                 horarioInicio={""}
                 horarioFin={""}
               />
@@ -741,12 +737,22 @@ export default function ComprasMyperuPruebaSalida() {
                 onSubmit={handleSubmit}
                 className="[&_label]:text-[14px] [&_label]:font-normal"
               >
-                <h3 className="mb-4 text-[15px] font-bold text-[#2b8aa8]">
+                <h3 className="mb-4 text-[15px] font-bold text-[#e93224]">
                   Desarrollar la Prueba de Salida
                 </h3>
                 <p className="mb-6 text-[14px] text-[#3e647d]">
                   Ingresa tus datos para iniciar la Prueba de Salida
                 </p>
+                {selectedDate && (
+                  <div className="mb-6 flex flex-wrap items-center gap-3 text-sm text-[#3e647d]">
+                    <span>Fecha seleccionada: <strong>{formatFechaLarga(selectedDate)}</strong></span>
+                    {availableDates.length > 1 && (
+                      <button type="button" disabled={submitting || redirecting} onClick={() => setDismissedDateKey(null)} className="font-semibold text-[#e93224] underline disabled:opacity-60">
+                        Cambiar fecha
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 md:grid-cols-3">
                   <div className="flex min-w-0 flex-col gap-2">
@@ -828,14 +834,16 @@ export default function ComprasMyperuPruebaSalida() {
                     )}
                   </div>
 
-                  <RucField
-                    id="ruc-mype"
-                    label="Número de RUC"
-                    placeholder="Ingrese el número de RUC"
-                    value={form.ruc}
-                    onChange={(value) => update({ ruc: value })}
-                    showErrors={showErrors}
-                  />
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <span className="hidden h-[20px] md:block" aria-hidden="true" />
+                    <Button
+                      type="submit"
+                      disabled={submitting || redirecting || !testEnabled}
+                      className="h-[45px] w-full bg-[#e93224] px-8 hover:bg-[#b71c1c] focus:ring-[#e93224]/30"
+                    >
+                      {submitting ? "VALIDANDO..." : "Empezar"}
+                    </Button>
+                  </div>
                 </div>
 
                 {accessError && (
@@ -845,25 +853,16 @@ export default function ComprasMyperuPruebaSalida() {
                 )}
 
                 {redirecting && (
-                  <p className="mt-2 text-sm font-semibold text-[#2b8aa8]">
+                  <p className="mt-2 text-sm font-semibold text-[#e93224]">
                     Redirigiendo al formulario de inscripción...
                   </p>
                 )}
-
-                <div className="mt-8 flex justify-end">
-                  <Button
-                    type="submit"
-                    disabled={submitting || redirecting || !testEnabled}
-                    className="bg-[#2b8aa8] px-8 hover:bg-[#20708a] focus:ring-[#2b8aa8]/30"
-                  >
-                    {submitting ? "VALIDANDO..." : "Continuar"}
-                  </Button>
-                </div>
               </form>
             )}
           </div>
         </section>
       </div>
     </div>
+    </>
   );
 }

@@ -11,9 +11,24 @@ type PruebaSalidaComprasMyPeruProps = {
   horarioInicio?: string;
   horarioFin?: string;
   redirectPath?: string;
+  theme?: "default" | "reactiva";
+  testUrl?: string;
+  responsesUrl?: string;
 };
 
-export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioId, redirectPath = "/compras-myperu" }: PruebaSalidaComprasMyPeruProps) {
+export default function PruebaSalidaComprasMyPeru({
+  slug,
+  numeroDni,
+  empresarioId,
+  date,
+  redirectPath = "/compras-myperu",
+  theme = "default",
+  testUrl = `/event-pnte-public/compras-myperu-test-end/${slug}`,
+  responsesUrl = "/event-pnte-public/compras-myperu-test-end-responses",
+}: PruebaSalidaComprasMyPeruProps) {
+  const buttonColors = theme === "reactiva"
+    ? "bg-[#e93224] hover:bg-[#b71c1c]"
+    : "bg-[#2b8aa8] hover:bg-[#20708a]";
   const [loading, setLoading] = useState(true);
   const [testEntrada, setTestEntrada] = useState([]);
   const [testSalida, setTestSalida] = useState([]);
@@ -28,11 +43,14 @@ export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioI
 
   useEffect(() => {
     let mounted = true;
+    setLoading(true);
+    setTestError(null);
+    setAnswers({});
     (async () => {
       try {
         const res = await httpRequest({
           method: "GET",
-          url: `/event-pnte-public/compras-myperu-test-end/${slug}`,
+          url: testUrl,
         });
         if (!mounted) return;
         const data = res?.data ?? {};
@@ -48,7 +66,7 @@ export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioI
       }
     })();
     return () => { mounted = false; };
-  }, [slug]);
+  }, [slug, testUrl]);
 
   const handleAnswer = (section, idx, value) => {
     setAnswers(prev => ({ ...prev, [`${section}-${idx}`]: value }));
@@ -74,12 +92,13 @@ export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioI
         slug,
         numero_dni: numeroDni,
         empresario_id: empresarioId || null,
+        ...(date ? { fecha_seleccionada: date } : {}),
         test_salida: testEntrada.reduce((acc, _, i) => ({ ...acc, [`pregunta_${i + 1}`]: answers[`entrada-${i}`] }), {}),
         ratings: testSalida.reduce((acc, _, i) => ({ ...acc, [`rating_${i + 1}`]: answers[`salida-${i}`] }), {}),
       };
       await httpRequest({
         method: "POST",
-        url: "/event-pnte-public/compras-myperu-test-end-responses",
+        url: responsesUrl,
         data: payload,
       });
       setModalType('success');
@@ -124,7 +143,7 @@ export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioI
         <div className="space-y-6">
           {testEntrada.length ? testEntrada.map((q, i) => (
             <div key={q.id ?? i} ref={el => { entradaRefs.current[i] = el; }}>
-              <Question number={i + 1} text={q.texto ?? q.pregunta} options={q.opciones ?? []} value={answers[`entrada-${i}`]} onChange={v => handleAnswer("entrada", i, v)} />
+              <Question theme={theme} number={i + 1} text={q.texto ?? q.pregunta} options={q.opciones ?? []} value={answers[`entrada-${i}`]} onChange={v => handleAnswer("entrada", i, v)} />
             </div>
           )) : <div className="rounded-xl border border-[#cfe0ec] p-6 text-[#3e647d]">No hay preguntas de entrada.</div>}
         </div>
@@ -133,13 +152,13 @@ export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioI
         <div className="space-y-6">
           {testSalida.length ? testSalida.map((q, i) => (
             <div key={q.id ?? i} ref={el => { salidaRefs.current[i] = el; }}>
-              <RatingQuestion number={i + 1} text={q.texto ?? q.pregunta} options={q.opciones ?? []} value={answers[`salida-${i}`]} onChange={v => handleAnswer("salida", i, v)} />
+              <RatingQuestion theme={theme} number={i + 1} text={q.texto ?? q.pregunta} options={q.opciones ?? []} value={answers[`salida-${i}`]} onChange={v => handleAnswer("salida", i, v)} />
             </div>
           )) : <div className="rounded-xl border border-[#cfe0ec] p-6 text-[#3e647d]">No hay preguntas de satisfacción.</div>}
         </div>
 
         <div className="mt-8 flex justify-end">
-          <button onClick={handleSubmit} disabled={submitting} className="rounded-md bg-[#2b8aa8] px-6 py-3 text-[14px] font-bold tracking-wide text-white hover:bg-[#20708a] transition-colors disabled:opacity-60">
+          <button onClick={handleSubmit} disabled={submitting} className={`rounded-md ${buttonColors} px-6 py-3 text-[14px] font-bold tracking-wide text-white transition-colors disabled:opacity-60`}>
             {submitting ? "Enviando..." : "Enviar"}
           </button>
         </div>
@@ -148,7 +167,7 @@ export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioI
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="relative w-[90%] max-w-md rounded-2xl bg-white p-8 text-center shadow-xl">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#e9f1f7]">
+            <div className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full ${theme === "reactiva" ? "bg-[#fff5f5]" : "bg-[#e9f1f7]"}`}>
               <span className="text-2xl">{modalType === 'already' ? 'ℹ️' : '✅'}</span>
             </div>
             <h3 className="text-[20px] font-bold text-[#124e78]">{modalType === 'already' ? 'Ya registrado' : '¡Gracias por completar este test!'}</h3>
@@ -161,7 +180,7 @@ export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioI
               onClick={() => {
                 window.location.href = getFrontendUrl(redirectPath);
               }}
-              className="mt-6 rounded-md bg-[#2b8aa8] px-6 py-3 text-[14px] font-bold text-white hover:bg-[#20708a]"
+              className={`mt-6 rounded-md ${buttonColors} px-6 py-3 text-[14px] font-bold text-white`}
             >
               Cerrar
             </button>
@@ -172,7 +191,7 @@ export default function PruebaSalidaComprasMyPeru({ slug, numeroDni, empresarioI
   );
 }
 
-function Question({ number, text, options, value, onChange }) {
+function Question({ number, text, options, value, onChange, theme }) {
   return (
     <div className="rounded-xl border border-[#cfe0ec] p-5 md:p-6 bg-white">
       <p className="mb-4 text-[16px] font-semibold text-[#124e78]">{number}. {text}</p>
@@ -183,7 +202,7 @@ function Question({ number, text, options, value, onChange }) {
           const checked = String(value) === String(optValue);
           return (
             <label key={optValue} className="flex items-center gap-3 text-[15px] text-[#3e647d] cursor-pointer">
-              <input type="radio" name={`q${number}`} value={optValue} checked={checked} onChange={() => onChange(optValue)} className="h-4 w-4 accent-[#2b8aa8]" />
+              <input type="radio" name={`q${number}`} value={optValue} checked={checked} onChange={() => onChange(optValue)} className={`h-4 w-4 ${theme === "reactiva" ? "accent-[#e93224]" : "accent-[#2b8aa8]"}`} />
               <span>{optLabel}</span>
             </label>
           );
@@ -193,7 +212,7 @@ function Question({ number, text, options, value, onChange }) {
   );
 }
 
-function RatingQuestion({ number, text, options, value, onChange }) {
+function RatingQuestion({ number, text, options, value, onChange, theme }) {
   const defaultLabels = ["Muy insatisfecho", "Insatisfecho", "Poco satisfecho", "Satisfecho", "Muy satisfecho"];
   const opts = options?.length ? options : defaultLabels.map(l => ({ label: l }));
   return (
@@ -208,7 +227,7 @@ function RatingQuestion({ number, text, options, value, onChange }) {
             <div key={i} className="flex flex-col items-center w-[18%] min-w-[70px]">
               <label className="cursor-pointer">
                 <input type="radio" name={`r${number}`} value={n} checked={checked} onChange={() => onChange(n)} className="sr-only" />
-                <div className={`w-12 h-12 rounded-full border-2 flex items-center justify-center text-[16px] font-semibold transition-colors ${checked ? "border-[#2b8aa8] bg-[#e9f1f7] text-[#124e78]" : "border-[#cfe0ec] text-[#124e78]"}`}>{n}</div>
+                <div className={`w-12 h-12 rounded-full border-2 flex items-center justify-center text-[16px] font-semibold transition-colors ${checked ? theme === "reactiva" ? "border-[#e93224] bg-[#fff5f5] text-[#e93224]" : "border-[#2b8aa8] bg-[#e9f1f7] text-[#124e78]" : "border-[#cfe0ec] text-[#124e78]"}`}>{n}</div>
               </label>
               <span className="mt-2 text-[12px] leading-snug text-center text-[#3e647d] whitespace-pre-line">{label}</span>
             </div>
