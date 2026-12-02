@@ -723,6 +723,7 @@ export default function ComprasMyperuPruebaSalida() {
               <PruebaSalidaComprasMyPeru
                 key={slug}
                 theme="reactiva"
+                showResults
                 responsesUrl="event-pnte-public/reactiva-respuestas-prueba-salida"
                 redirectPath="/reactiva-sector"
                 slug={slug}

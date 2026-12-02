@@ -14,6 +14,21 @@ type PruebaSalidaComprasMyPeruProps = {
   theme?: "default" | "reactiva";
   testUrl?: string;
   responsesUrl?: string;
+  showResults?: boolean;
+};
+
+type TestResult = {
+  nota_salida: number | null;
+  total_preguntas: number;
+  correctas: number;
+  incorrectas: number;
+  detalle_test_salida: {
+    numero: number;
+    pregunta: string;
+    respuesta: string | null;
+    respuesta_correcta: string | null;
+    correcta: boolean;
+  }[];
 };
 
 export default function PruebaSalidaComprasMyPeru({
@@ -25,6 +40,7 @@ export default function PruebaSalidaComprasMyPeru({
   theme = "default",
   testUrl = `/event-pnte-public/compras-myperu-test-end/${slug}`,
   responsesUrl = "/event-pnte-public/compras-myperu-test-end-responses",
+  showResults = false,
 }: PruebaSalidaComprasMyPeruProps) {
   const buttonColors = theme === "reactiva"
     ? "bg-[#e93224] hover:bg-[#b71c1c]"
@@ -37,6 +53,7 @@ export default function PruebaSalidaComprasMyPeru({
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('success');
   const [testError, setTestError] = useState<string | null>(null);
+  const [result, setResult] = useState<TestResult | null>(null);
 
   const entradaRefs = useRef({});
   const salidaRefs = useRef({});
@@ -46,6 +63,7 @@ export default function PruebaSalidaComprasMyPeru({
     setLoading(true);
     setTestError(null);
     setAnswers({});
+    setResult(null);
     (async () => {
       try {
         const res = await httpRequest({
@@ -96,11 +114,12 @@ export default function PruebaSalidaComprasMyPeru({
         test_salida: testEntrada.reduce((acc, _, i) => ({ ...acc, [`pregunta_${i + 1}`]: answers[`entrada-${i}`] }), {}),
         ratings: testSalida.reduce((acc, _, i) => ({ ...acc, [`rating_${i + 1}`]: answers[`salida-${i}`] }), {}),
       };
-      await httpRequest({
+      const response = await httpRequest<TestResult>({
         method: "POST",
         url: responsesUrl,
         data: payload,
       });
+      setResult(response);
       setModalType('success');
       setShowModal(true);
     } catch (e) {
@@ -166,16 +185,48 @@ export default function PruebaSalidaComprasMyPeru({
 
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="relative w-[90%] max-w-md rounded-2xl bg-white p-8 text-center shadow-xl">
+          <div role="dialog" aria-modal="true" aria-labelledby="test-result-title" className={`relative max-h-[90vh] w-[90%] overflow-y-auto rounded-2xl bg-white p-8 text-center shadow-xl ${showResults && result && modalType === 'success' ? "max-w-2xl" : "max-w-md"}`}>
             <div className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full ${theme === "reactiva" ? "bg-[#fff5f5]" : "bg-[#e9f1f7]"}`}>
               <span className="text-2xl">{modalType === 'already' ? 'ℹ️' : '✅'}</span>
             </div>
-            <h3 className="text-[20px] font-bold text-[#124e78]">{modalType === 'already' ? 'Ya registrado' : '¡Gracias por completar este test!'}</h3>
+            <h3 id="test-result-title" className="text-[20px] font-bold text-[#124e78]">{modalType === 'already' ? 'Ya registrado' : '¡Gracias por completar este test!'}</h3>
             <p className="mt-2 text-[14px] text-[#3e647d]">
               {modalType === 'already'
                 ? 'El test de salida ya fue registrado anteriormente. Revisa más cursos que tenemos para ti.'
                 : 'Nos da gusto que te sigas capacitando. Revisa más cursos que tenemos para ti.'}
             </p>
+            {showResults && result && modalType === 'success' && (
+              <div className="mt-6 text-left">
+                <div className={`rounded-xl border p-5 text-center ${theme === "reactiva" ? "border-[#f8d7d5] bg-[#fff5f5]" : "border-[#cfe0ec] bg-[#f7fdff]"}`}>
+                  <p className="text-sm font-semibold text-[#124e78]">Tu nota</p>
+                  <p className={`mt-1 text-4xl font-extrabold ${theme === "reactiva" ? "text-[#e93224]" : "text-[#2b8aa8]"}`}>
+                    {result.nota_salida == null ? "Por confirmar" : `${result.nota_salida} / 20`}
+                  </p>
+                  <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-[#3e647d]">
+                    <span>Correctas: <strong>{result.correctas}</strong></span>
+                    <span>Incorrectas: <strong>{result.incorrectas}</strong></span>
+                    <span>Total: <strong>{result.total_preguntas}</strong></span>
+                  </div>
+                </div>
+                {result.detalle_test_salida?.length > 0 && (
+                  <div className="mt-5">
+                    <h4 className="font-bold text-[#124e78]">Detalle de tus respuestas</h4>
+                    <ul className="mt-3 space-y-3">
+                      {result.detalle_test_salida.map((item) => (
+                        <li key={item.numero} className={`rounded-lg border p-4 text-sm ${item.correcta ? "border-green-200 bg-green-50" : "border-[#f8d7d5] bg-[#fff5f5]"}`}>
+                          <p className="font-semibold text-[#124e78]">{item.numero}. {item.pregunta}</p>
+                          <p className={`mt-2 font-semibold ${item.correcta ? "text-green-700" : "text-[#e93224]"}`}>{item.correcta ? "Correcta" : "Incorrecta"}</p>
+                          <p className="mt-1 text-[#3e647d]">Tu respuesta: {item.respuesta ?? "Sin respuesta válida"}</p>
+                          {!item.correcta && (
+                            <p className="mt-1 text-[#3e647d]">Respuesta correcta: {item.respuesta_correcta ?? "Por confirmar"}</p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
             <button
               onClick={() => {
                 window.location.href = getFrontendUrl(redirectPath);
