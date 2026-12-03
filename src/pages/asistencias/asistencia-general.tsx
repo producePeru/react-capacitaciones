@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import axios from "axios";
+import { Dialog, Modal, ModalOverlay } from "react-aria-components";
 import { Button } from "@/components/tailgrids/core/button";
 import { Input } from "@/components/tailgrids/core/input";
 import { Label } from "@/components/tailgrids/core/label";
@@ -13,6 +14,7 @@ type AttendanceEvent = {
   tema?: string | null;
   fechas?: string[] | null;
   asesor?: string | null;
+  link?: string | null;
 };
 
 type AttendanceResponse = {
@@ -20,6 +22,7 @@ type AttendanceResponse = {
   message?: string;
   data?: {
     nombre?: string | null;
+    link?: string | null;
     fecha_asistencia?: string | null;
     fecha_asistencia_marcada?: string | null;
   };
@@ -30,8 +33,20 @@ type AttendanceResult = {
   message: string;
   nombre?: string | null;
   fecha?: string | null;
+  salaUrl?: string | null;
   registrationUrl?: string | null;
 };
+
+function getSalaUrl(link?: string | null): string | null {
+  if (!link?.trim()) return null;
+
+  try {
+    const url = new URL(link.trim());
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 
 function getLocalDateString() {
   const today = new Date();
@@ -104,6 +119,7 @@ export default function AsistenciaGeneral() {
     };
   }, [slug]);
 
+  const salaUrlEvento = eventInfo?.slug === slug ? getSalaUrl(eventInfo?.link) : null;
   const fechaHoy = getLocalDateString();
   const fechasEvento = (eventInfo?.fechas ?? [])
     .filter((fecha) => typeof fecha === "string")
@@ -160,6 +176,7 @@ export default function AsistenciaGeneral() {
         message: response.message ?? "Asistencia marcada correctamente.",
         nombre: response.data?.nombre,
         fecha: response.data?.fecha_asistencia_marcada ?? response.data?.fecha_asistencia,
+        salaUrl: getSalaUrl(response.data?.link) ?? salaUrlEvento,
       });
     } catch (error: unknown) {
       const errorData = axios.isAxiosError<{ message?: string; reason?: string }>(error)
@@ -230,11 +247,11 @@ export default function AsistenciaGeneral() {
               className="h-[45px] border-[#a7a7a7] focus:border-[#2b8aa8] focus:ring-[#2b8aa8]/25"
             />
             <Button type="submit" disabled={submitting} className="mt-4 h-11 w-full bg-[#2b8aa8] font-bold hover:bg-[#20708a]">
-              {submitting ? "MARCANDO..." : "Asistencia"}
+              {submitting ? "MARCANDO..." : salaUrlEvento ? "Ver link sala" : "Asistencia"}
             </Button>
           </form>
 
-          {result && !["date-unavailable", "not-found"].includes(result.type) && (
+           {result && (result.type === "error" || (result.type === "success" && !result.salaUrl)) && (
             <div
               role={result.type === "success" ? "status" : "alert"}
               className={`mt-5 rounded-xl border p-4 text-sm ${result.type === "success"
@@ -249,18 +266,49 @@ export default function AsistenciaGeneral() {
               {result.type === "success" && result.fecha && (
                 <p className="mt-1">Fecha y hora: {result.fecha}</p>
               )}
-              {result.type === "not-found" && result.registrationUrl && (
-                <a
-                  href={result.registrationUrl}
-                  className="mt-3 inline-flex font-semibold text-[#2b8aa8] underline underline-offset-2"
-                >
-                  Continuar
-                </a>
-              )}
             </div>
           )}
         </section>
       </main>
+
+      {result?.type === "success" && result.salaUrl && (
+        <ModalOverlay
+          isOpen
+          onOpenChange={(open) => { if (!open) setResult(null); }}
+          isDismissable
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6"
+        >
+          <Modal className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl outline-none">
+            <Dialog aria-labelledby="sala-asistencia-title" className="relative p-6 text-center outline-none sm:p-8">
+              <button
+                type="button"
+                aria-label="Cerrar modal"
+                onClick={() => setResult(null)}
+                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-[#3e647d] hover:bg-[#e6f4f9] focus-visible:outline-2 focus-visible:outline-[#2b8aa8]"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-5 w-5">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+              <h2 id="sala-asistencia-title" className="px-6 text-xl font-bold text-[#124e78]">
+                {result.message}
+              </h2>
+              {result.nombre && <p className="mt-3 text-sm text-[#3e647d]">Participante: {result.nombre}</p>}
+              {result.fecha && <p className="mt-1 text-sm text-[#3e647d]">Fecha y hora: {result.fecha}</p>}
+              <a
+                href={result.salaUrl}
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-[#2b8aa8] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#20708a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b8aa8]"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" className="h-5 w-5">
+                  <rect x="3" y="6" width="13" height="12" rx="2" />
+                  <path d="m16 10 5-3v10l-5-3" />
+                </svg>
+                Ir a sala
+              </a>
+            </Dialog>
+          </Modal>
+        </ModalOverlay>
+      )}
 
       {result?.type === "date-unavailable" && (
         <div
